@@ -100,6 +100,8 @@ public class RecommendationService {
         Set<String> skillTokens = new LinkedHashSet<>();
         skillTokens.addAll(tokenize(profile.getTechnicalSkills()));
         skillTokens.addAll(tokenize(profile.getProgrammingLanguages()));
+        skillTokens.addAll(tokenize(profile.getProjects()));
+        skillTokens.addAll(tokenize(profile.getCertifications()));
         String rawLocationLower = safeText(profile.getPreferredLocation()).toLowerCase(Locale.ROOT);
         Set<String> locationTokens = tokenize(profile.getPreferredLocation());
         boolean prefersRemote = locationTokens.contains("remote")
@@ -224,6 +226,10 @@ public class RecommendationService {
                 - Experience Level: %s
                 - Preferred Job Role: %s
                 - Preferred Location: %s
+                - Experience Highlights: %s
+                - Key Projects: %s
+                - Certifications: %s
+                - Resume Summary: %s
 
                 REAL JOB LISTINGS (from Arbeitnow API):
                 [
@@ -266,6 +272,10 @@ public class RecommendationService {
                 fallbackText(profile.getExperienceLevel(), "Not specified"),
                 safeText(profile.getPreferredJobRole()),
                 fallbackText(profile.getPreferredLocation(), "Flexible / Any"),
+                fallbackText(profile.getExperienceSummary(), "Not provided"),
+                fallbackText(profile.getProjects(), "Not provided"),
+                fallbackText(profile.getCertifications(), "Not provided"),
+                fallbackText(profile.getResumeSummary(), "Not provided"),
                 jobsBlock.toString(),
                 candidates.size() - 1);
     }

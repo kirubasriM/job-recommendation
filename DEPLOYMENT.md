@@ -20,17 +20,16 @@ git push -u origin main
 
 ---
 
-## Step 2: Deploy Backend on Render
-1. Sign in to https://dashboard.render.com with GitHub.
-2. Click **New + -> Web Service** (or **Blueprint** using `job-recommendation/render.yaml`).
-3. Connect your GitHub repo and set **Root Directory** to `job-recommendation` (if your repo root is the parent folder).
-4. **Runtime**: `Docker` (uses `job-recommendation/Dockerfile`).
-5. **Health Check Path**: `/api/health`.
-6. **Environment Variables**:
+## Step 2: Deploy Backend & PostgreSQL Database on Render
+1. In Render Dashboard, click **New + -> PostgreSQL** (Free tier) and copy its **Internal Database URL** (for a Web Service in the same region) or **External Database URL**.
+2. Create or open your **Web Service** (`Docker`, root directory empty since `Dockerfile` is at repo root, Health Check Path `/api/health`).
+3. Set **Environment Variables** on the Render Web Service:
    - `GOOGLE_API_KEY` = *(your Google Gemini API key — never commit this to GitHub)*
-   - `CORS_ALLOWED_ORIGINS` = `https://*.vercel.app,http://localhost:*` (after Vercel deploys, you can tighten this to your exact Vercel URL e.g. `https://your-app.vercel.app`).
-7. Click **Create Web Service** and wait for Render to report `Live`.
-8. Note your Render backend URL, e.g. `https://careerai-job-recommendation-api.onrender.com`.
+   - `DATABASE_URL` = *(your Render PostgreSQL connection URL — required so user accounts, saved profiles, and parsed resume summaries persist across Render restarts)*
+   - `CORS_ALLOWED_ORIGINS` = `https://*.vercel.app,http://localhost:*`
+4. Trigger **Manual Deploy -> Deploy latest commit** and wait for `Live` (`https://job-recommendation-1oj9.onrender.com/api/health` returning `{"status":"UP"}`).
+
+> Note: Locally without `DATABASE_URL`, Spring Boot uses a file-backed H2 database under `./data/careerai-db` (excluded via `.gitignore`). In production on Render, always set `DATABASE_URL` to PostgreSQL because Render's container filesystem is ephemeral.
 
 ---
 
@@ -41,8 +40,7 @@ git push -u origin main
        API_BASE_URL: "https://job-recommendation-1oj9.onrender.com"
    };
    ```
-2. Commit and push that change to GitHub (`main`).
-3. Sign in to https://vercel.com with GitHub -> **Add New... -> Project** (or deploy via Vercel CLI).
-4. Import your GitHub repository (`kirubasriM/job-recommendation`) and set **Root Directory** to `src/main/resources/static`.
-5. Framework Preset: **Other** (no build command needed). Click **Deploy**.
-6. Open your live Vercel URL and test on desktop and mobile!
+2. Commit and push changes to GitHub (`main`).
+3. In Vercel Dashboard (`careerai-job-recommendation`), connect `kirubasriM/job-recommendation` with **Root Directory** = `src/main/resources/static` and **Framework Preset** = `Other` (no build command), then **Redeploy**.
+4. In Vercel **Settings -> Deployment Protection**, disable Vercel Authentication (or restrict to Preview Deployments) so production pages work on desktop and mobile browsers without prompting for a Vercel login.
+5. Open your live Vercel URL, create an account, upload a PDF/DOCX resume, save your profile, and test AI job recommendations!

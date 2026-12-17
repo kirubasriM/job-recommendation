@@ -12,7 +12,60 @@
     const profileForm = document.getElementById("profileForm");
     const fillSampleBtn = document.getElementById("fillSampleBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const saveProfileBtn = document.getElementById("saveProfileBtn");
     const submitBtn = document.getElementById("submitBtn");
+
+    // Auth & account elements
+    const navAuthGuest = document.getElementById("navAuthGuest");
+    const navAuthUser = document.getElementById("navAuthUser");
+    const navUserName = document.getElementById("navUserName");
+    const navProfileItem = document.getElementById("navProfileItem");
+    const navResumeItem = document.getElementById("navResumeItem");
+    const openLoginBtn = document.getElementById("openLoginBtn");
+    const openSignupBtn = document.getElementById("openSignupBtn");
+    const bannerLoginBtn = document.getElementById("bannerLoginBtn");
+    const bannerSignupBtn = document.getElementById("bannerSignupBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const guestAccountCallout = document.getElementById("guestAccountCallout");
+    const memberWorkspace = document.getElementById("memberWorkspace");
+    const savedProfileName = document.getElementById("savedProfileName");
+    const savedProfileEmail = document.getElementById("savedProfileEmail");
+    const savedProfileRole = document.getElementById("savedProfileRole");
+    const savedProfileEdu = document.getElementById("savedProfileEdu");
+    const savedProfileLoc = document.getElementById("savedProfileLoc");
+    const savedProfileUpdated = document.getElementById("savedProfileUpdated");
+    const profileSavedStatusBadge = document.getElementById("profileSavedStatusBadge");
+    const reloadProfileBtn = document.getElementById("reloadProfileBtn");
+    const profileSaveFeedback = document.getElementById("profileSaveFeedback");
+
+    // Auth modal elements
+    const authModalEl = document.getElementById("authModal");
+    const authModalTitle = document.getElementById("authModalTitle");
+    const tabLoginBtn = document.getElementById("tabLoginBtn");
+    const tabSignupBtn = document.getElementById("tabSignupBtn");
+    const authErrorAlert = document.getElementById("authErrorAlert");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const signupSubmitBtn = document.getElementById("signupSubmitBtn");
+
+    // Resume upload & extended profile elements
+    const resumeDropzone = document.getElementById("resumeDropzone");
+    const resumeFileInput = document.getElementById("resumeFileInput");
+    const chooseResumeBtn = document.getElementById("chooseResumeBtn");
+    const selectedResumeFilename = document.getElementById("selectedResumeFilename");
+    const resumeUploadSpinner = document.getElementById("resumeUploadSpinner");
+    const resumeFeedbackAlert = document.getElementById("resumeFeedbackAlert");
+    const latestResumeMeta = document.getElementById("latestResumeMeta");
+    const latestResumeName = document.getElementById("latestResumeName");
+    const latestResumeTime = document.getElementById("latestResumeTime");
+    const profileEmailCol = document.getElementById("profileEmailCol");
+    const profileEmailInput = document.getElementById("profileEmail");
+    const resumeExtraFields = document.getElementById("resumeExtraFields");
+    const experienceSummaryInput = document.getElementById("experienceSummary");
+    const projectsInput = document.getElementById("projects");
+    const certificationsInput = document.getElementById("certifications");
+    const resumeSummaryInput = document.getElementById("resumeSummary");
 
     // Field elements
     const educationInput = document.getElementById("education");
@@ -45,9 +98,13 @@
     const minMatchFilter = document.getElementById("minMatchFilter");
     const liveFeedBadge = document.getElementById("liveFeedBadge");
 
+    const AUTH_TOKEN_KEY = "careerai_auth_token";
+    const MAX_RESUME_BYTES = 5 * 1024 * 1024;
     const closeAllHandlers = [];
     let latestRecommendedJobs = [];
     let loadingTimer = null;
+    let currentUser = null;
+    let authModalInstance = null;
 
     function closeOtherDropdowns(exceptCloser) {
         closeAllHandlers.forEach((closer) => {
@@ -721,9 +778,14 @@
 
     document.addEventListener("DOMContentLoaded", () => {
         checkLiveJobFeed();
+        restoreAuthenticatedSession();
         educationControl.syncClearBtn();
         roleControl.syncClearBtn();
         locationControl.syncClearBtn();
+
+        if (authModalEl && window.bootstrap && window.bootstrap.Modal) {
+            authModalInstance = new window.bootstrap.Modal(authModalEl);
+        }
 
         // Collapse mobile hamburger menu automatically when a section link is tapped
         const mainNav = document.getElementById("mainNav");
@@ -737,6 +799,534 @@
                 });
             });
         }
+    });
+
+    /* -------------------------------------------------------------------------- */
+    /* Authentication, Saved Profile & Resume Upload                              */
+    /* -------------------------------------------------------------------------- */
+
+    function getAuthToken() {
+        try {
+            return window.localStorage.getItem(AUTH_TOKEN_KEY) || "";
+        } catch {
+            return "";
+        }
+    }
+
+    function setAuthToken(token) {
+        try {
+            if (token) {
+                window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+            } else {
+                window.localStorage.removeItem(AUTH_TOKEN_KEY);
+            }
+        } catch {
+            // Ignore storage errors in restricted private browsing modes
+        }
+    }
+
+    function buildAuthHeaders(extra = {}) {
+        const headers = { ...extra };
+        const token = getAuthToken();
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+        return headers;
+    }
+
+    function openAuthModal(mode = "login") {
+        switchAuthTab(mode);
+        hideAuthError();
+        if (!authModalInstance && authModalEl && window.bootstrap && window.bootstrap.Modal) {
+            authModalInstance = new window.bootstrap.Modal(authModalEl);
+        }
+        if (authModalInstance) {
+            authModalInstance.show();
+        }
+    }
+
+    function switchAuthTab(mode) {
+        hideAuthError();
+        if (mode === "signup") {
+            tabSignupBtn.classList.add("active");
+            tabLoginBtn.classList.remove("active");
+            signupForm.classList.remove("d-none");
+            loginForm.classList.add("d-none");
+            authModalTitle.textContent = "Create Your CareerAI Account";
+        } else {
+            tabLoginBtn.classList.add("active");
+            tabSignupBtn.classList.remove("active");
+            loginForm.classList.remove("d-none");
+            signupForm.classList.add("d-none");
+            authModalTitle.textContent = "Sign In to Your Account";
+        }
+    }
+
+    function showAuthError(message) {
+        authErrorAlert.textContent = message;
+        authErrorAlert.classList.remove("d-none");
+    }
+
+    function hideAuthError() {
+        authErrorAlert.textContent = "";
+        authErrorAlert.classList.add("d-none");
+    }
+
+    function showFeedbackBanner(el, message, type = "success") {
+        el.className = `alert alert-${type} py-2 px-3 small mt-3 mb-0`;
+        el.textContent = message;
+        el.classList.remove("d-none");
+    }
+
+    function applyAuthenticatedUi(user, profile) {
+        currentUser = user;
+        const isLoggedIn = Boolean(user);
+
+        navAuthGuest.classList.toggle("d-none", isLoggedIn);
+        navAuthGuest.classList.toggle("d-flex", !isLoggedIn);
+        navAuthUser.classList.toggle("d-none", !isLoggedIn);
+        navAuthUser.classList.toggle("d-flex", isLoggedIn);
+        navProfileItem.classList.toggle("d-none", !isLoggedIn);
+        navResumeItem.classList.toggle("d-none", !isLoggedIn);
+
+        guestAccountCallout.classList.toggle("d-none", isLoggedIn);
+        memberWorkspace.classList.toggle("d-none", !isLoggedIn);
+        saveProfileBtn.classList.toggle("d-none", !isLoggedIn);
+        profileEmailCol.classList.toggle("d-none", !isLoggedIn);
+        resumeExtraFields.classList.toggle("d-none", !isLoggedIn);
+
+        if (isLoggedIn) {
+            navUserName.textContent = user.name || user.email || "Member";
+            if (profile) {
+                populateFormFromProfile(profile);
+                updateSavedProfileCard(profile);
+            }
+        } else {
+            profileSaveFeedback.classList.add("d-none");
+            resumeFeedbackAlert.classList.add("d-none");
+            latestResumeMeta.classList.add("d-none");
+        }
+    }
+
+    function updateSavedProfileCard(profile) {
+        savedProfileName.textContent = profile.fullName || (currentUser && currentUser.name) || "Candidate";
+        savedProfileEmail.textContent = profile.email || (currentUser && currentUser.email) || "";
+        savedProfileRole.textContent = profile.preferredJobRole || "Not set yet";
+        savedProfileEdu.textContent = profile.education || "Not set yet";
+        savedProfileLoc.textContent = profile.preferredLocation || "Flexible / Any";
+        savedProfileUpdated.textContent = profile.updatedAt
+                ? new Date(profile.updatedAt).toLocaleString()
+                : "Just now";
+        profileSavedStatusBadge.textContent = "Saved in DB";
+
+        if (profile.latestResume) {
+            showLatestResumeMeta(profile.latestResume);
+        }
+    }
+
+    function showLatestResumeMeta(resume) {
+        latestResumeName.textContent = `${resume.fileName} (${Math.max(1, Math.round(resume.fileSizeBytes / 1024))} KB)`;
+        latestResumeTime.textContent = resume.uploadedAt
+                ? `Uploaded ${new Date(resume.uploadedAt).toLocaleString()}`
+                : "";
+        latestResumeMeta.classList.remove("d-none");
+    }
+
+    function splitCsvValues(csv) {
+        if (!csv || typeof csv !== "string") {
+            return [];
+        }
+        return csv.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+
+    function populateFormFromProfile(profile) {
+        if (!profile) {
+            return;
+        }
+        document.getElementById("name").value = profile.fullName || "";
+        profileEmailInput.value = profile.email || (currentUser && currentUser.email) || "";
+
+        if (profile.education) {
+            educationControl.selectValue(profile.education);
+        } else {
+            educationInput.value = "";
+            educationControl.syncClearBtn();
+        }
+
+        const langs = splitCsvValues(profile.programmingLanguages);
+        const skills = splitCsvValues(profile.technicalSkills);
+        languagesControl.setItems(langs);
+        skillsControl.setItems(skills);
+
+        experienceInput.value = profile.experienceLevel || "Entry-Level / Fresher (0–1 years)";
+
+        if (profile.preferredJobRole) {
+            roleControl.selectValue(profile.preferredJobRole);
+        } else {
+            roleInput.value = "";
+            roleControl.syncClearBtn();
+        }
+
+        if (profile.preferredLocation) {
+            locationControl.selectValue(profile.preferredLocation);
+        } else {
+            locationInput.value = "";
+            locationControl.syncClearBtn();
+        }
+
+        experienceSummaryInput.value = profile.experienceSummary || "";
+        projectsInput.value = profile.projects || "";
+        certificationsInput.value = profile.certifications || "";
+        resumeSummaryInput.value = profile.resumeSummary || "";
+        closeOtherDropdowns(null);
+    }
+
+    function applyResumeExtractionToForm(extracted) {
+        if (!extracted) {
+            return;
+        }
+        if (extracted.extractedName) {
+            document.getElementById("name").value = extracted.extractedName;
+        }
+        if (extracted.extractedEmail) {
+            profileEmailInput.value = extracted.extractedEmail;
+        }
+        if (extracted.extractedEducation) {
+            educationControl.selectValue(extracted.extractedEducation);
+        }
+
+        const mergedLangs = Array.from(new Set([
+            ...languagesControl.getItems(),
+            ...splitCsvValues(extracted.extractedProgrammingLanguages)
+        ]));
+        const mergedSkills = Array.from(new Set([
+            ...skillsControl.getItems(),
+            ...splitCsvValues(extracted.extractedSkills)
+        ]));
+        if (mergedLangs.length) {
+            languagesControl.setItems(mergedLangs);
+        }
+        if (mergedSkills.length) {
+            skillsControl.setItems(mergedSkills);
+        }
+
+        if (extracted.extractedExperienceLevel) {
+            experienceInput.value = extracted.extractedExperienceLevel;
+        }
+        if (extracted.extractedPreferredRole) {
+            roleControl.selectValue(extracted.extractedPreferredRole);
+        }
+        if (extracted.extractedExperience) {
+            experienceSummaryInput.value = extracted.extractedExperience;
+        }
+        if (extracted.extractedProjects) {
+            projectsInput.value = extracted.extractedProjects;
+        }
+        if (extracted.extractedCertifications) {
+            certificationsInput.value = extracted.extractedCertifications;
+        }
+        if (extracted.extractedSummary) {
+            resumeSummaryInput.value = extracted.extractedSummary;
+        }
+
+        profileSavedStatusBadge.textContent = "Unsaved edits";
+        resumeExtraFields.classList.remove("d-none");
+        showLatestResumeMeta(extracted);
+        closeOtherDropdowns(null);
+    }
+
+    async function restoreAuthenticatedSession() {
+        const token = getAuthToken();
+        if (!token) {
+            applyAuthenticatedUi(null, null);
+            return;
+        }
+        try {
+            const [meRes, profileRes] = await Promise.all([
+                fetch(apiUrl("/api/auth/me"), { headers: buildAuthHeaders() }),
+                fetch(apiUrl("/api/profile"), { headers: buildAuthHeaders() })
+            ]);
+            if (!meRes.ok || !profileRes.ok) {
+                throw new Error("Session expired");
+            }
+            const user = await meRes.json();
+            const profile = await profileRes.json();
+            applyAuthenticatedUi(user, profile);
+        } catch {
+            setAuthToken("");
+            applyAuthenticatedUi(null, null);
+        }
+    }
+
+    async function loadSavedProfileFromServer() {
+        if (!getAuthToken()) {
+            return;
+        }
+        try {
+            const res = await fetch(apiUrl("/api/profile"), { headers: buildAuthHeaders() });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.message) || "Unable to load saved profile.");
+            }
+            populateFormFromProfile(data);
+            updateSavedProfileCard(data);
+            showFeedbackBanner(profileSaveFeedback, "Loaded your latest saved profile from the database.", "info");
+        } catch (err) {
+            showFeedbackBanner(profileSaveFeedback, err.message, "danger");
+        }
+    }
+
+    async function saveProfileToServer() {
+        if (!getAuthToken()) {
+            openAuthModal("login");
+            return false;
+        }
+
+        skillsControl.commitPendingInput();
+        languagesControl.commitPendingInput();
+
+        const payload = {
+            fullName: document.getElementById("name").value.trim(),
+            email: profileEmailInput.value.trim(),
+            education: educationInput.value.trim(),
+            technicalSkills: skillsControl.getItems().join(", "),
+            programmingLanguages: languagesControl.getItems().join(", "),
+            experienceLevel: experienceInput.value.trim(),
+            preferredJobRole: roleInput.value.trim(),
+            preferredLocation: locationInput.value.trim(),
+            experienceSummary: experienceSummaryInput.value.trim(),
+            projects: projectsInput.value.trim(),
+            certifications: certificationsInput.value.trim(),
+            resumeSummary: resumeSummaryInput.value.trim()
+        };
+
+        if (!payload.fullName) {
+            showFeedbackBanner(profileSaveFeedback, "Please enter your Full Name before saving your profile.", "danger");
+            return false;
+        }
+
+        saveProfileBtn.disabled = true;
+        saveProfileBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span>Saving...`;
+        try {
+            const res = await fetch(apiUrl("/api/profile"), {
+                method: "PUT",
+                headers: buildAuthHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.message) || "Could not save profile.");
+            }
+            if (currentUser) {
+                currentUser.name = data.fullName || currentUser.name;
+            }
+            applyAuthenticatedUi(currentUser, data);
+            showFeedbackBanner(profileSaveFeedback, "Your profile and resume details have been saved securely.", "success");
+            return true;
+        } catch (err) {
+            showFeedbackBanner(profileSaveFeedback, err.message || "Unable to save profile.", "danger");
+            return false;
+        } finally {
+            saveProfileBtn.disabled = false;
+            saveProfileBtn.innerHTML = `<i class="bi bi-cloud-check me-2"></i>Save Profile`;
+        }
+    }
+
+    async function handleResumeFileUpload(file) {
+        if (!file) {
+            return;
+        }
+        if (!getAuthToken()) {
+            openAuthModal("login");
+            return;
+        }
+
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith(".pdf") && !lower.endsWith(".docx")) {
+            showFeedbackBanner(resumeFeedbackAlert, "Unsupported file format. Please upload a .pdf or .docx resume.", "danger");
+            return;
+        }
+        if (file.size > MAX_RESUME_BYTES) {
+            showFeedbackBanner(resumeFeedbackAlert, "File size exceeds 5 MB. Please upload a smaller resume.", "danger");
+            return;
+        }
+
+        selectedResumeFilename.textContent = file.name;
+        resumeFeedbackAlert.classList.add("d-none");
+        resumeUploadSpinner.classList.remove("d-none");
+        resumeUploadSpinner.classList.add("d-flex");
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        try {
+            const res = await fetch(apiUrl("/api/resume/upload"), {
+                method: "POST",
+                headers: buildAuthHeaders(),
+                body: formData
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.message) || `Resume upload failed (${res.status}).`);
+            }
+            applyResumeExtractionToForm(data);
+            showFeedbackBanner(
+                    resumeFeedbackAlert,
+                    "Resume parsed! Review or edit the populated profile fields below, then click Save Profile.",
+                    "success");
+            document.getElementById("profile-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (err) {
+            showFeedbackBanner(resumeFeedbackAlert, err.message || "Unable to parse resume file.", "danger");
+        } finally {
+            resumeUploadSpinner.classList.add("d-none");
+            resumeUploadSpinner.classList.remove("d-flex");
+            resumeFileInput.value = "";
+        }
+    }
+
+    openLoginBtn.addEventListener("click", () => openAuthModal("login"));
+    bannerLoginBtn.addEventListener("click", () => openAuthModal("login"));
+    openSignupBtn.addEventListener("click", () => openAuthModal("signup"));
+    bannerSignupBtn.addEventListener("click", () => openAuthModal("signup"));
+    tabLoginBtn.addEventListener("click", () => switchAuthTab("login"));
+    tabSignupBtn.addEventListener("click", () => switchAuthTab("signup"));
+    saveProfileBtn.addEventListener("click", saveProfileToServer);
+    reloadProfileBtn.addEventListener("click", loadSavedProfileFromServer);
+
+    document.querySelectorAll(".toggle-password-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-target");
+            const input = document.getElementById(targetId);
+            if (!input) {
+                return;
+            }
+            const nextType = input.type === "password" ? "text" : "password";
+            input.type = nextType;
+            btn.innerHTML = nextType === "password" ? `<i class="bi bi-eye"></i>` : `<i class="bi bi-eye-slash"></i>`;
+        });
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideAuthError();
+
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        if (!email || !password) {
+            showAuthError("Please enter both your email address and password.");
+            return;
+        }
+
+        loginSubmitBtn.disabled = true;
+        loginSubmitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Signing In...`;
+        try {
+            const res = await fetch(apiUrl("/api/auth/login"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.message) || "Sign in failed.");
+            }
+            setAuthToken(data.token);
+            applyAuthenticatedUi(data.user, data.profile);
+            loginForm.reset();
+            if (authModalInstance) {
+                authModalInstance.hide();
+            }
+        } catch (err) {
+            showAuthError(err.message || "Unable to sign in right now.");
+        } finally {
+            loginSubmitBtn.disabled = false;
+            loginSubmitBtn.innerHTML = `<i class="bi bi-box-arrow-in-right me-2"></i>Sign In`;
+        }
+    });
+
+    signupForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideAuthError();
+
+        const name = document.getElementById("signupName").value.trim();
+        const email = document.getElementById("signupEmail").value.trim();
+        const password = document.getElementById("signupPassword").value;
+        const confirmPassword = document.getElementById("signupConfirmPassword").value;
+
+        if (!name || !email || !password) {
+            showAuthError("Please fill in your name, email, and password.");
+            return;
+        }
+        if (password !== confirmPassword) {
+            showAuthError("Passwords do not match.");
+            return;
+        }
+        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+            showAuthError("Password must be at least 8 characters and include at least one letter and one number.");
+            return;
+        }
+
+        signupSubmitBtn.disabled = true;
+        signupSubmitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Creating Account...`;
+        try {
+            const res = await fetch(apiUrl("/api/auth/signup"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, password })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error((data && data.message) || "Sign up failed.");
+            }
+            setAuthToken(data.token);
+            applyAuthenticatedUi(data.user, data.profile);
+            signupForm.reset();
+            if (authModalInstance) {
+                authModalInstance.hide();
+            }
+        } catch (err) {
+            showAuthError(err.message || "Unable to create account right now.");
+        } finally {
+            signupSubmitBtn.disabled = false;
+            signupSubmitBtn.innerHTML = `<i class="bi bi-person-plus-fill me-2"></i>Create Account`;
+        }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+        try {
+            if (getAuthToken()) {
+                await fetch(apiUrl("/api/auth/logout"), {
+                    method: "POST",
+                    headers: buildAuthHeaders()
+                });
+            }
+        } catch {
+            // Clear client session regardless of transient network failure
+        }
+        setAuthToken("");
+        applyAuthenticatedUi(null, null);
+    });
+
+    chooseResumeBtn.addEventListener("click", () => resumeFileInput.click());
+    resumeFileInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        handleResumeFileUpload(file);
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+        resumeDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            resumeDropzone.classList.add("drag-over");
+        });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+        resumeDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            resumeDropzone.classList.remove("drag-over");
+        });
+    });
+    resumeDropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        handleResumeFileUpload(file);
     });
 
     fillSampleBtn.addEventListener("click", () => {
@@ -798,7 +1388,11 @@
             programmingLanguages: selectedLanguages.join(", "),
             experienceLevel: experienceInput.value.trim(),
             preferredJobRole: roleInput.value.trim(),
-            preferredLocation: locationInput.value.trim()
+            preferredLocation: locationInput.value.trim(),
+            experienceSummary: experienceSummaryInput ? experienceSummaryInput.value.trim() : "",
+            projects: projectsInput ? projectsInput.value.trim() : "",
+            certifications: certificationsInput ? certificationsInput.value.trim() : "",
+            resumeSummary: resumeSummaryInput ? resumeSummaryInput.value.trim() : ""
         };
 
         if (!payload.name || !payload.education || !payload.preferredJobRole
@@ -813,9 +1407,9 @@
         try {
             const response = await fetch(apiUrl("/api/recommendations"), {
                 method: "POST",
-                headers: {
+                headers: buildAuthHeaders({
                     "Content-Type": "application/json"
-                },
+                }),
                 body: JSON.stringify(payload)
             });
 

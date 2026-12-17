@@ -41,3 +41,4 @@ build/
 application-local*.properties
 application-prod*.properties
 .vercel/
+data/

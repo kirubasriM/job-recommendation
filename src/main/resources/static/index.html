@@ -34,10 +34,32 @@
                     <li class="nav-item"><a class="nav-link" href="#how-it-works">Workflow</a></li>
                     <li class="nav-item"><a class="nav-link" href="#profile-section">Profile Builder</a></li>
                     <li class="nav-item"><a class="nav-link" href="#results-section">Recommendations</a></li>
+                    <li class="nav-item d-none" id="navProfileItem">
+                        <a class="nav-link" href="#account-section">My Profile</a>
+                    </li>
+                    <li class="nav-item d-none" id="navResumeItem">
+                        <a class="nav-link" href="#resume-section">Upload Resume</a>
+                    </li>
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                         <span id="liveFeedBadge" class="badge rounded-pill feed-status-pill">
                             <i class="bi bi-broadcast me-1"></i>Checking live jobs...
                         </span>
+                    </li>
+                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0 d-flex flex-wrap gap-2" id="navAuthGuest">
+                        <button type="button" id="openLoginBtn" class="btn btn-sm btn-ghost-light px-3 fw-semibold">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </button>
+                        <button type="button" id="openSignupBtn" class="btn btn-sm btn-teal px-3 fw-semibold">
+                            Sign Up
+                        </button>
+                    </li>
+                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0 d-none align-items-center gap-2 flex-wrap" id="navAuthUser">
+                        <span id="navUserBadge" class="badge rounded-pill nav-user-pill">
+                            <i class="bi bi-person-circle me-1"></i><span id="navUserName">Member</span>
+                        </span>
+                        <button type="button" id="logoutBtn" class="btn btn-sm btn-ghost-light px-3 fw-medium">
+                            <i class="bi bi-box-arrow-right me-1"></i>Logout
+                        </button>
                     </li>
                 </ul>
             </div>
@@ -140,6 +162,114 @@
     <!-- Main Workspace -->
     <main class="container py-5">
 
+        <!-- Account, Saved Profile & Resume Upload Section -->
+        <section id="account-section" class="mb-4">
+            <!-- Guest Callout -->
+            <div id="guestAccountCallout" class="card surface-card account-callout p-3 p-sm-4">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="workflow-icon icon-indigo flex-shrink-0"><i class="bi bi-person-badge-fill"></i></div>
+                        <div>
+                            <h2 class="h6 fw-bold mb-1">Save Your Profile &amp; Upload Your Resume</h2>
+                            <p class="text-muted small mb-0">
+                                Create a free CareerAI account to store your profile securely in the database, upload a PDF or DOCX resume to auto-fill skills &amp; projects, or continue below as a guest.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 flex-shrink-0 w-100 w-lg-auto justify-content-lg-end">
+                        <button type="button" id="bannerLoginBtn" class="btn btn-outline-slate px-3 fw-semibold">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </button>
+                        <button type="button" id="bannerSignupBtn" class="btn btn-primary-indigo px-3 fw-semibold">
+                            <i class="bi bi-person-plus-fill me-1"></i>Create Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Authenticated Member Workspace -->
+            <div id="memberWorkspace" class="d-none">
+                <div class="row g-4">
+                    <!-- My Profile Summary Card -->
+                    <div class="col-lg-5">
+                        <div id="myProfileCard" class="card surface-card h-100 p-3 p-sm-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <span class="badge rounded-pill banner-tag text-indigo bg-indigo-subtle mb-2">
+                                        <i class="bi bi-shield-check me-1"></i>My Profile
+                                    </span>
+                                    <h2 id="savedProfileName" class="h5 fw-bold mb-0">Candidate Name</h2>
+                                    <div id="savedProfileEmail" class="small text-muted">email@example.com</div>
+                                </div>
+                                <span id="profileSavedStatusBadge" class="badge rounded-pill bg-success-subtle text-success">
+                                    Synced
+                                </span>
+                            </div>
+
+                            <div class="saved-profile-meta small mb-3">
+                                <div class="mb-1"><strong class="text-slate-700">Role:</strong> <span id="savedProfileRole">Not set yet</span></div>
+                                <div class="mb-1"><strong class="text-slate-700">Education:</strong> <span id="savedProfileEdu">Not set yet</span></div>
+                                <div class="mb-1"><strong class="text-slate-700">Location:</strong> <span id="savedProfileLoc">Flexible</span></div>
+                                <div><strong class="text-slate-700">Last Updated:</strong> <span id="savedProfileUpdated">Just now</span></div>
+                            </div>
+
+                            <div class="mt-auto d-flex flex-wrap gap-2">
+                                <a href="#profile-section" class="btn btn-sm btn-primary-indigo px-3 fw-semibold">
+                                    <i class="bi bi-pencil-square me-1"></i>Edit Profile
+                                </a>
+                                <button type="button" id="reloadProfileBtn" class="btn btn-sm btn-outline-slate px-3">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Reload Saved
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resume Upload & Extraction Card -->
+                    <div class="col-lg-7" id="resume-section">
+                        <div class="card surface-card h-100 p-3 p-sm-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <span class="badge rounded-pill count-pill mb-1">
+                                        <i class="bi bi-file-earmark-arrow-up me-1"></i>Resume Upload (PDF / DOCX)
+                                    </span>
+                                    <h3 class="h6 fw-bold mb-0">Auto-Fill Profile From Your Resume</h3>
+                                </div>
+                                <small class="text-muted">Max 5 MB &bull; PDF or DOCX</small>
+                            </div>
+
+                            <div id="resumeDropzone" class="resume-dropzone p-3 text-center mb-3">
+                                <input type="file" id="resumeFileInput" class="d-none" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                                <i class="bi bi-cloud-arrow-up fs-2 text-indigo mb-1 d-block"></i>
+                                <div class="fw-semibold small mb-1">Choose a PDF or DOCX resume to extract skills, education &amp; projects</div>
+                                <p class="text-muted small mb-2">Extracted details populate the form below for you to review and edit before saving.</p>
+                                <button type="button" id="chooseResumeBtn" class="btn btn-sm btn-teal px-3 fw-semibold">
+                                    <i class="bi bi-folder2-open me-1"></i>Select Resume File
+                                </button>
+                                <span id="selectedResumeFilename" class="d-block small text-muted mt-2"></span>
+                            </div>
+
+                            <div id="resumeUploadSpinner" class="d-none align-items-center justify-content-center gap-2 py-2 text-indigo small fw-medium">
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                                <span>Securely parsing resume &amp; extracting career details...</span>
+                            </div>
+
+                            <div id="resumeFeedbackAlert" class="alert d-none py-2 px-3 small mb-2" role="alert"></div>
+
+                            <div id="latestResumeMeta" class="latest-resume-box small d-none">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span><i class="bi bi-file-earmark-check-fill text-teal me-1"></i><strong id="latestResumeName">resume.pdf</strong></span>
+                                    <span class="text-muted" id="latestResumeTime"></span>
+                                </div>
+                                <div class="text-muted mt-1" id="latestResumeHint">
+                                    Review or edit the auto-filled fields below and click <strong>Save Profile</strong>.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- User Profile Input Form -->
         <section id="profile-section" class="mb-5">
             <div class="card surface-card">
@@ -162,6 +292,13 @@
                                 <label for="name" class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control custom-input" id="name" name="name"
                                        placeholder="e.g., Priya Sharma" required>
+                            </div>
+
+                            <!-- Contact Email (auto-filled when signed in) -->
+                            <div class="col-md-6 d-none" id="profileEmailCol">
+                                <label for="profileEmail" class="form-label fw-semibold">Account / Resume Email</label>
+                                <input type="email" class="form-control custom-input" id="profileEmail" name="email"
+                                       placeholder="you@example.com">
                             </div>
 
                             <!-- Smart Education Autocomplete -->
@@ -324,14 +461,51 @@
                             </div>
                         </div>
 
+                        <!-- Resume-Extracted & Extended Profile Details (Review / Edit Before Saving) -->
+                        <div id="resumeExtraFields" class="mt-4 pt-4 border-top d-none">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h3 class="h6 fw-bold mb-0"><i class="bi bi-file-person me-1 text-indigo"></i>Resume &amp; Experience Details</h3>
+                                    <small class="text-muted">Populated from your uploaded resume (or editable directly) and sent to Gemini AI for deeper matching.</small>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="experienceSummary" class="form-label fw-semibold small">Experience / Internships</label>
+                                    <textarea id="experienceSummary" class="form-control custom-input" rows="3"
+                                              placeholder="Internships, work roles, achievements extracted from resume..."></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="projects" class="form-label fw-semibold small">Key Projects</label>
+                                    <textarea id="projects" class="form-control custom-input" rows="3"
+                                              placeholder="Notable projects, tech stack, and outcomes..."></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="certifications" class="form-label fw-semibold small">Certifications</label>
+                                    <input type="text" id="certifications" class="form-control custom-input"
+                                           placeholder="e.g., AWS Cloud Practitioner, Oracle Java SE...">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="resumeSummary" class="form-label fw-semibold small">Profile / Resume Summary</label>
+                                    <input type="text" id="resumeSummary" class="form-control custom-input"
+                                           placeholder="Short career headline or summary...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="profileSaveFeedback" class="alert d-none mt-4 mb-0 py-2 px-3 small" role="alert"></div>
+
                         <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-3 mt-4 pt-4 border-top">
                             <div class="text-muted small d-flex align-items-center gap-2">
                                 <i class="bi bi-shield-lock-fill text-teal flex-shrink-0"></i>
                                 <span>Live Arbeitnow jobs analyzed securely via backend Google Gemini AI.</span>
                             </div>
-                            <div class="d-grid d-sm-flex gap-2 form-actions">
+                            <div class="d-grid d-sm-flex flex-wrap gap-2 form-actions">
                                 <button type="button" id="resetBtn" class="btn btn-outline-slate btn-lg px-4">
                                     Reset Form
+                                </button>
+                                <button type="button" id="saveProfileBtn" class="btn btn-teal btn-lg px-4 fw-semibold d-none">
+                                    <i class="bi bi-cloud-check me-2"></i>Save Profile
                                 </button>
                                 <button type="submit" id="submitBtn" class="btn btn-primary-indigo btn-lg px-4 px-lg-5 fw-semibold">
                                     <i class="bi bi-stars me-2"></i>Find Matching Jobs
@@ -449,6 +623,86 @@
         </section>
 
     </main>
+
+    <!-- Auth Modal (Login & Sign Up) -->
+    <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header form-banner text-white border-0 p-4">
+                    <div>
+                        <span class="badge rounded-pill banner-tag mb-1">CareerAI Account</span>
+                        <h2 class="h5 fw-bold mb-0" id="authModalTitle">Sign In to Your Account</h2>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 bg-white">
+                    <ul class="nav nav-pills nav-fill auth-tabs mb-4" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link active fw-semibold" id="tabLoginBtn">Login</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link fw-semibold" id="tabSignupBtn">Sign Up</button>
+                        </li>
+                    </ul>
+
+                    <div id="authErrorAlert" class="alert alert-danger d-none py-2 px-3 small mb-3" role="alert"></div>
+
+                    <!-- Login Form -->
+                    <form id="loginForm" novalidate>
+                        <div class="mb-3">
+                            <label for="loginEmail" class="form-label fw-semibold small">Email Address</label>
+                            <input type="email" id="loginEmail" class="form-control custom-input" placeholder="you@example.com" required autocomplete="email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="loginPassword" class="form-label fw-semibold small">Password</label>
+                            <div class="input-group">
+                                <input type="password" id="loginPassword" class="form-control custom-input" placeholder="Enter your password" required autocomplete="current-password">
+                                <button type="button" class="btn btn-outline-light clear-input-btn toggle-password-btn" data-target="loginPassword" aria-label="Toggle password visibility">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="submit" id="loginSubmitBtn" class="btn btn-primary-indigo btn-lg fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Sign Up Form -->
+                    <form id="signupForm" class="d-none" novalidate>
+                        <div class="mb-3">
+                            <label for="signupName" class="form-label fw-semibold small">Full Name</label>
+                            <input type="text" id="signupName" class="form-control custom-input" placeholder="e.g., Kiruba Sri" required autocomplete="name">
+                        </div>
+                        <div class="mb-3">
+                            <label for="signupEmail" class="form-label fw-semibold small">Email Address</label>
+                            <input type="email" id="signupEmail" class="form-control custom-input" placeholder="you@example.com" required autocomplete="email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="signupPassword" class="form-label fw-semibold small">Password</label>
+                            <div class="input-group">
+                                <input type="password" id="signupPassword" class="form-control custom-input" placeholder="Min 8 chars (letters + numbers)" required autocomplete="new-password">
+                                <button type="button" class="btn btn-outline-light clear-input-btn toggle-password-btn" data-target="signupPassword" aria-label="Toggle password visibility">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">Use 8–72 characters with at least one letter and one number.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="signupConfirmPassword" class="form-label fw-semibold small">Confirm Password</label>
+                            <input type="password" id="signupConfirmPassword" class="form-control custom-input" placeholder="Re-enter your password" required autocomplete="new-password">
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="submit" id="signupSubmitBtn" class="btn btn-teal btn-lg fw-semibold">
+                                <i class="bi bi-person-plus-fill me-2"></i>Create Account
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Footer -->
     <footer class="site-footer py-4 mt-auto">

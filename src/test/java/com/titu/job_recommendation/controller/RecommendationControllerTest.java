@@ -13,6 +13,8 @@ import com.titu.job_recommendation.config.CorsConfig;
 import com.titu.job_recommendation.exception.ApiException;
 import com.titu.job_recommendation.model.RecommendationResponse;
 import com.titu.job_recommendation.model.RecommendedJob;
+import com.titu.job_recommendation.security.BearerTokenAuthFilter;
+import com.titu.job_recommendation.security.SecurityConfig;
 import com.titu.job_recommendation.service.RecommendationService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(RecommendationController.class)
-@Import(CorsConfig.class)
+@Import({CorsConfig.class, SecurityConfig.class, BearerTokenAuthFilter.class})
 class RecommendationControllerTest {
 
     @Autowired

@@ -12,6 +12,10 @@ public class UserProfileRequest {
     private String experienceLevel;
     private String preferredJobRole;
     private String preferredLocation;
+    private String experienceSummary;
+    private String projects;
+    private String certifications;
+    private String resumeSummary;
 
     public UserProfileRequest() {
     }
@@ -87,5 +91,37 @@ public class UserProfileRequest {
 
     public void setPreferredLocation(String preferredLocation) {
         this.preferredLocation = preferredLocation;
+    }
+
+    public String getExperienceSummary() {
+        return experienceSummary;
+    }
+
+    public void setExperienceSummary(String experienceSummary) {
+        this.experienceSummary = experienceSummary;
+    }
+
+    public String getProjects() {
+        return projects;
+    }
+
+    public void setProjects(String projects) {
+        this.projects = projects;
+    }
+
+    public String getCertifications() {
+        return certifications;
+    }
+
+    public void setCertifications(String certifications) {
+        this.certifications = certifications;
+    }
+
+    public String getResumeSummary() {
+        return resumeSummary;
+    }
+
+    public void setResumeSummary(String resumeSummary) {
+        this.resumeSummary = resumeSummary;
     }
 }

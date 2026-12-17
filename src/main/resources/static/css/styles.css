@@ -887,3 +887,62 @@ section[id] {
         min-height: 40px;
     }
 }
+
+/* Auth, Saved Profile & Resume Upload Components */
+.nav-user-pill {
+    background: rgba(20, 184, 166, 0.18);
+    color: #99f6e4;
+    border: 1px solid rgba(94, 234, 212, 0.35);
+    padding: 0.45rem 0.85rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.account-callout {
+    border-left: 4px solid var(--indigo-600);
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.saved-profile-meta {
+    background: var(--slate-100);
+    border-radius: 0.85rem;
+    padding: 0.85rem 1rem;
+    color: var(--slate-700);
+}
+
+.bg-indigo-subtle {
+    background-color: var(--indigo-50) !important;
+}
+
+.resume-dropzone {
+    border: 2px dashed var(--indigo-200);
+    border-radius: 0.9rem;
+    background-color: var(--canvas-bg);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.resume-dropzone.drag-over,
+.resume-dropzone:hover {
+    border-color: var(--indigo-600);
+    background-color: var(--indigo-50);
+}
+
+.latest-resume-box {
+    background: var(--teal-50);
+    border: 1px solid var(--teal-200);
+    border-radius: 0.85rem;
+    padding: 0.75rem 0.95rem;
+}
+
+.auth-tabs .nav-link {
+    color: var(--slate-600);
+    background: var(--slate-100);
+    border-radius: 0.75rem;
+    margin: 0 0.2rem;
+    padding: 0.55rem 0.75rem;
+}
+
+.auth-tabs .nav-link.active {
+    background: var(--indigo-600);
+    color: #ffffff;
+}
