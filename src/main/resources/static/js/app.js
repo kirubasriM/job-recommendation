@@ -822,9 +822,12 @@
             const data = await response.json().catch(() => null);
 
             if (!response.ok) {
+                const isMissingBackendBase = response.status === 404 && !getApiBaseUrl();
                 const msg = data && data.message
                         ? data.message
-                        : `Server responded with status ${response.status}. Please try again.`;
+                        : isMissingBackendBase
+                                ? "API endpoint not found (404). Make sure config.js sets API_BASE_URL to your Render backend and redeploy Vercel."
+                                : `Server responded with status ${response.status}. Please try again.`;
                 throw new Error(msg);
             }
 
@@ -840,10 +843,13 @@
     /* Dashboard Rendering & Helpers                                              */
     /* -------------------------------------------------------------------------- */
 
-    function apiUrl(path) {
+    function getApiBaseUrl() {
         const rawBase = (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) ? window.APP_CONFIG.API_BASE_URL : "";
-        const cleanBase = String(rawBase).trim().replace(/\/+$/, "");
-        return `${cleanBase}${path}`;
+        return String(rawBase).trim().replace(/\/+$/, "");
+    }
+
+    function apiUrl(path) {
+        return `${getApiBaseUrl()}${path}`;
     }
 
     async function checkLiveJobFeed() {

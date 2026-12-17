@@ -2,6 +2,7 @@ package com.titu.job_recommendation.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -101,5 +102,52 @@ class RecommendationControllerTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://careerai-app.vercel.app"));
+    }
+
+    @Test
+    void postRecommendationsWithTrailingSlashReturnsStructuredJson() throws Exception {
+        RecommendationResponse mockResponse = new RecommendationResponse(
+                "Priya",
+                "Solid backend foundation.",
+                100,
+                10,
+                false,
+                "No direct matches.",
+                List.of("Add Spring Cloud."),
+                List.of());
+
+        when(recommendationService.recommendJobs(any())).thenReturn(mockResponse);
+
+        mockMvc.perform(post("/api/recommendations/")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Priya",
+                                  "education": "B.Tech CSE",
+                                  "technicalSkills": "Spring Boot",
+                                  "programmingLanguages": "Java",
+                                  "experienceLevel": "Junior",
+                                  "preferredJobRole": "Java Developer",
+                                  "preferredLocation": "Remote"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidateName").value("Priya"));
+    }
+
+    @Test
+    void getRecommendationsReturnsMethodNotAllowedJson() throws Exception {
+        mockMvc.perform(get("/api/recommendations"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405));
+    }
+
+    @Test
+    void unknownEndpointReturnsNotFoundJson() throws Exception {
+        mockMvc.perform(post("/api/does-not-exist")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 }

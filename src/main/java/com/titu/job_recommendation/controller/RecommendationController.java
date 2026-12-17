@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Gemini AI job recommendations grounded in live Arbeitnow listings.
  */
 @RestController
-@RequestMapping("/api/recommendations")
+@RequestMapping({"/api/recommendations", "/api/recommendations/"})
 public class RecommendationController {
 
     private final RecommendationService recommendationService;
