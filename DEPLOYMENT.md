@@ -35,14 +35,14 @@ git push -u origin main
 ---
 
 ## Step 3: Connect Frontend to Render & Deploy on Vercel
-1. Open `job-recommendation/src/main/resources/static/js/config.js` and set:
+1. `src/main/resources/static/js/config.js` is configured with your Render backend URL:
    ```js
    window.APP_CONFIG = {
-       API_BASE_URL: "https://<YOUR_RENDER_SERVICE>.onrender.com"
+       API_BASE_URL: "https://job-recommendation-1oj9.onrender.com"
    };
    ```
-2. Commit and push that change to GitHub.
-3. Sign in to https://vercel.com with GitHub -> **Add New... -> Project**.
-4. Import your GitHub repository and set **Root Directory** to `job-recommendation/src/main/resources/static`.
+2. Commit and push that change to GitHub (`main`).
+3. Sign in to https://vercel.com with GitHub -> **Add New... -> Project** (or deploy via Vercel CLI).
+4. Import your GitHub repository (`kirubasriM/job-recommendation`) and set **Root Directory** to `src/main/resources/static`.
 5. Framework Preset: **Other** (no build command needed). Click **Deploy**.
 6. Open your live Vercel URL and test on desktop and mobile!
